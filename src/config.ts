@@ -66,7 +66,7 @@ export const SettingsSchema = z.object({
       annual: z.number().int().min(0).max(100),
     })
     .default({ latest: 3, hourly: 0, daily: 7, weekly: 4, monthly: 6, annual: 2 }),
-  sizeDropAlertPercent: z.number().min(0).max(100).default(50),
+  sizeDropAlertPercent: z.number().min(0).max(100).default(30),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

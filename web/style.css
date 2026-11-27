@@ -102,12 +102,19 @@ button.quiet:hover { color: var(--ink); border-color: var(--line); }
 button:disabled { opacity: 0.55; cursor: default; }
 
 select { font: inherit; font-size: 14px; padding: 7px 8px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-input[type='text'], input[type='password'], input[type='number'], input:not([type]) {
+input[type='text'], input[type='password'], input[type='number'], input[type='time'], input:not([type]) {
   font: inherit; font-size: 14px; width: 100%;
   padding: 8px 10px; border-radius: var(--radius-sm);
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
 }
 input.mono-input { font-family: var(--mono); font-size: 13px; }
+input[type='time'] { width: auto; min-width: 120px; font-variant-numeric: tabular-nums; }
+input[type='time']::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) input[type='time']::-webkit-calendar-picker-indicator { filter: invert(1); } }
+:root[data-theme='dark'] input[type='time']::-webkit-calendar-picker-indicator { filter: invert(1); }
+select { min-height: 36px; }
+input:disabled, select:disabled { opacity: 0.55; cursor: not-allowed; }
+.field.is-disabled .label, .field.is-disabled .inline, .field.is-disabled .help { opacity: 0.55; }
 input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
 input[aria-invalid='true'] { border-color: var(--fail); }
 

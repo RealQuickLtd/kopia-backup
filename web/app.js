@@ -272,7 +272,7 @@ function ProjectRow({ row, today, running, queued, nextRun, onRun }) {
         ${p.enabled && nextRun ? html`<span>Next ${inFuture(nextRun)}</span>` : null}
       </div>
       <div class="row-actions">
-        <button onClick=${() => onRun(p.name)} disabled=${running || queued || !p.enabled}>Run now</button>
+        <button onClick=${() => onRun(p.name)} disabled=${running || queued}>Run now</button>
       </div>
       ${row.health.notes.length ? html`<div class="notes">${row.health.notes.slice(0, 4).map((n) => html`<span class=${`note ${n.kind}`}>${n.text}</span>`)}</div>` : null}
     </div>`;
@@ -326,7 +326,7 @@ function ProjectPage({ name }) {
         <div class="sub">${p.folder}</div>
       </div>
       <div class="actions">
-        <button class="primary" onClick=${runNow} disabled=${busy || !p.enabled}>${busy ? 'Backup queued' : 'Run backup now'}</button>
+        <button class="primary" onClick=${runNow} disabled=${busy}>${busy ? 'Backup queued' : 'Run backup now'}</button>
         <a class="btn" href=${`#/p/${encodeURIComponent(name)}/edit`}>Edit</a>
         <button class="danger" onClick=${remove}>Remove</button>
       </div>
@@ -504,9 +504,9 @@ function Editor({ name }) {
       <${ListField} id="exclude" label="Leave out" help="Files or folders to skip on top of .gitignore, like *.log or tmp/. Always include wins over this." placeholder="*.log" values=${p.exclude} onChange=${(exclude) => set({ exclude })} />
       <${ListField} id="extras" label="Extra files outside the project" help="Absolute paths, like the nginx site or systemd unit for this project. They are stored with their full path so you know where they go back." placeholder="/etc/systemd/system/shop-api.service" values=${p.extras} onChange=${(extras) => set({ extras })} />
 
-      <${ScheduleField} value=${p.schedule} onChange=${(schedule) => set({ schedule })} />
-
       <label class="toggle"><input type="checkbox" checked=${p.enabled} onChange=${(e) => set({ enabled: e.target.checked })} /> Back up this project on schedule</label>
+
+      <${ScheduleField} value=${p.schedule} disabled=${!p.enabled} onChange=${(schedule) => set({ schedule })} />
 
       ${error ? html`<div class="error-box">${error}</div>` : null}
       ${preview ? html`<${PreviewPanel} preview=${preview} />` : null}
@@ -538,7 +538,7 @@ function ListField({ id, label, help, placeholder, values, onChange }) {
     </div>`;
 }
 
-function ScheduleField({ value, onChange, label = 'Schedule', allowDefault = true }) {
+function ScheduleField({ value, onChange, label = 'Schedule', allowDefault = true, disabled = false }) {
   const mode = value == null ? 'default'
     : /^\d+ \d+ \* \* \*$/.test(value) ? 'daily'
     : /^\d+ \d+ \* \* [0-6]$/.test(value) ? 'weekly'
@@ -556,22 +556,23 @@ function ScheduleField({ value, onChange, label = 'Schedule', allowDefault = tru
     if (m === 'custom') onChange(value ?? '0 3 * * *');
   };
   return html`
-    <div class="field">
+    <div class=${`field ${disabled ? 'is-disabled' : ''}`}>
       <span class="label">${label}</span>
       <div class="seg" role="group">
-        ${allowDefault ? html`<button type="button" aria-pressed=${mode === 'default'} onClick=${() => pick('default')}>Default</button>` : null}
-        <button type="button" aria-pressed=${mode === 'daily'} onClick=${() => pick('daily')}>Daily</button>
-        <button type="button" aria-pressed=${mode === 'weekly'} onClick=${() => pick('weekly')}>Weekly</button>
-        <button type="button" aria-pressed=${mode === 'hours'} onClick=${() => pick('hours')}>Every few hours</button>
-        <button type="button" aria-pressed=${mode === 'custom'} onClick=${() => pick('custom')}>Custom</button>
+        ${allowDefault ? html`<button type="button" disabled=${disabled} aria-pressed=${mode === 'default'} onClick=${() => pick('default')}>Default</button>` : null}
+        <button type="button" disabled=${disabled} aria-pressed=${mode === 'daily'} onClick=${() => pick('daily')}>Daily</button>
+        <button type="button" disabled=${disabled} aria-pressed=${mode === 'weekly'} onClick=${() => pick('weekly')}>Weekly</button>
+        <button type="button" disabled=${disabled} aria-pressed=${mode === 'hours'} onClick=${() => pick('hours')}>Every few hours</button>
+        <button type="button" disabled=${disabled} aria-pressed=${mode === 'custom'} onClick=${() => pick('custom')}>Custom</button>
       </div>
-      ${mode === 'default' ? html`<p class="help">Uses the default schedule from Settings.</p>` : null}
-      ${mode === 'daily' ? html`<div class="inline"><span>Every day at</span><input type="time" value=${time} style="width:auto" onInput=${(e) => setTime(e.target.value, '*')} /></div>` : null}
+      ${disabled ? html`<p class="help">Scheduled backups are off for this project. You can still run it by hand.</p>` : null}
+      ${mode === 'default' && !disabled ? html`<p class="help">Uses the default schedule from Settings.</p>` : null}
+      ${mode === 'daily' ? html`<div class="inline"><span>Every day at</span><input type="time" disabled=${disabled} value=${time} style="width:auto" onInput=${(e) => setTime(e.target.value, '*')} /></div>` : null}
       ${mode === 'weekly' ? html`<div class="inline"><span>Every</span>
-        <select value=${weekday} onChange=${(e) => setTime(time, e.target.value)}>${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => html`<option value=${String(i)}>${d}</option>`)}</select>
-        <span>at</span><input type="time" value=${time} style="width:auto" onInput=${(e) => setTime(e.target.value, weekday)} /></div>` : null}
-      ${mode === 'hours' ? html`<div class="inline"><span>Every</span><input type="number" min="1" max="23" value=${hours} style="width:80px" onInput=${(e) => { const n = Math.min(23, Math.max(1, +e.target.value || 1)); onChange(`0 */${n} * * *`); }} /><span>hours</span></div>` : null}
-      ${mode === 'custom' ? html`<input class="mono-input" value=${value} onInput=${(e) => onChange(e.target.value)} placeholder="0 3 * * *" /><p class="help">Cron format: minute hour day-of-month month day-of-week. ${describeCron(value ?? '')}</p>` : null}
+        <select disabled=${disabled} value=${weekday} onChange=${(e) => setTime(time, e.target.value)}>${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => html`<option value=${String(i)}>${d}</option>`)}</select>
+        <span>at</span><input type="time" disabled=${disabled} value=${time} style="width:auto" onInput=${(e) => setTime(e.target.value, weekday)} /></div>` : null}
+      ${mode === 'hours' ? html`<div class="inline"><span>Every</span><input type="number" disabled=${disabled} min="1" max="23" value=${hours} style="width:80px" onInput=${(e) => { const n = Math.min(23, Math.max(1, +e.target.value || 1)); onChange(`0 */${n} * * *`); }} /><span>hours</span></div>` : null}
+      ${mode === 'custom' ? html`<input class="mono-input" disabled=${disabled} value=${value} onInput=${(e) => onChange(e.target.value)} placeholder="0 3 * * *" /><p class="help">Cron format: minute hour day-of-month month day-of-week. ${describeCron(value ?? '')}</p>` : null}
     </div>`;
 }
 
