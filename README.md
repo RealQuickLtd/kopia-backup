@@ -32,10 +32,10 @@ snapshotted, then deleted. Folders that aren't git repositories follow their `.g
    its own `SERVER_NAME/` folder), but any server's token can delete the other's data. Use two buckets
    to avoid that. **Don't add bucket lock rules:** Kopia must delete its temporary files, so every run would fail.
 4. `npm run init` creates the repository, or connects to an existing one.
-5. Replace `YOUR_USER` in `deploy/kopia-backup.service`, then:
+5. Install the service. This fills in your user, this folder and Node 24+ (including `node-26` on versioned systems):
    ```sh
-   sudo cp deploy/kopia-backup.service /etc/systemd/system/
-   sudo systemctl daemon-reload && sudo systemctl enable --now kopia-backup
+   ./deploy/install-service.sh          # --print to only show the unit
+   sudo systemctl enable --now kopia-backup
    ```
 6. Point a Cloudflare Tunnel at `http://localhost:8080` and protect it with a Cloudflare Access app.
    Set `UI_ALLOWED_HOSTS`, `ACCESS_MAILS`, `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` in `.env`.
