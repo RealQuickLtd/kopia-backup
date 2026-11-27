@@ -150,7 +150,8 @@ export async function backupProject(deps: Deps, project: Project, trigger: Trigg
     // 2. git state
     if (c.git) {
       rec.info(`git ${c.git.branch || '(detached)'} @ ${c.git.hash.slice(0, 12) || '(no commits)'}`);
-      if (c.git.dirty) rec.warn(`${c.git.dirty} uncommitted change(s)`);
+      if (c.git.dirty) rec.warn(`${c.git.dirty} changed file(s) not committed (backed up as they are, diff in meta/uncommitted.patch)`);
+      if (c.git.untracked) rec.warn(`${c.git.untracked} new file(s) not added to git (backed up)`);
       if (c.git.hash && c.git.unpushed === null) rec.warn('branch has no upstream — commits may exist only on this server');
       else if (c.git.unpushed) rec.warn(`${c.git.unpushed} commit(s) not pushed`);
     }

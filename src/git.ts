@@ -26,7 +26,8 @@ export interface GitInfo {
   hash: string; // "" for a repo without commits
   branch: string;
   remote: string | null; // credentials stripped
-  dirty: number;
+  dirty: number; // tracked files changed (staged or not) but not committed
+  untracked: number; // new files git doesn't track yet (still backed up unless ignored)
   unpushed: number | null; // null = no upstream
   lastCommitAt: string | null;
   lastCommitSubject: string | null;
@@ -56,7 +57,7 @@ export async function gitInfo(folder: string, root: string): Promise<GitInfo> {
     hash: hash && /^[0-9a-f]{40,64}$/.test(hash) ? hash : '',
     branch: branch ?? '',
     remote: remote ? stripCredentials(remote) : null,
-    dirty: status ? status.split('\0').filter(Boolean).length : 0,
+    ...countStatus(status ?? ''),
     unpushed: unpushed !== null && /^\d+$/.test(unpushed) ? Number(unpushed) : null,
     lastCommitAt: lastAt || null,
     lastCommitSubject: lastSubject || null,
@@ -68,6 +69,20 @@ export async function gitInfo(folder: string, root: string): Promise<GitInfo> {
  * when file ctimes changed (which hard-linking into the stage does), even with GIT_OPTIONAL_LOCKS=0.
  * The backup must never modify the repository it is backing up.
  */
+/** Parses `git status --porcelain=v1 -z`. Renames/copies carry an extra path entry that isn't a change of its own. */
+function countStatus(out: string): { dirty: number; untracked: number } {
+  const parts = out.split('\0').filter(Boolean);
+  let dirty = 0;
+  let untracked = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const xy = parts[i]!.slice(0, 2);
+    if (xy === '??') untracked++;
+    else if (xy !== '!!') dirty++;
+    if (xy[0] === 'R' || xy[0] === 'C') i++;
+  }
+  return { dirty, untracked };
+}
+
 export async function uncommittedPatch(folder: string): Promise<string | null> {
   try {
     const out = await git(folder, ['diff-index', '-p', '--binary', 'HEAD'], 100 * 1024 * 1024);
