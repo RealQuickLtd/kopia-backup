@@ -1,0 +1,36 @@
+{
+  "name": "kopia-backup",
+  "version": "1.0.0",
+  "description": "Project backups to Cloudflare R2 on top of Kopia, with a dashboard",
+  "scripts": {
+    "start": "node --env-file=.env src/cli.ts serve",
+    "init": "node --env-file=.env src/cli.ts init",
+    "cli": "node --env-file=.env src/cli.ts",
+    "test": "node --test --test-concurrency=1 \"test/*.test.ts\"",
+    "typecheck": "tsc",
+    "kopia:install": "node scripts/install-kopia.ts",
+    "postinstall": "node scripts/install-kopia.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "croner": "^11.0.1",
+    "hono": "^4.13.23",
+    "htm": "^3.1.1",
+    "ignore": "^7.0.17",
+    "jose": "^6.2.18",
+    "tinyglobby": "^0.2.17",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "kopia-backup": "src/cli.ts"
+  }
+}

@@ -1,0 +1,31 @@
+# Install (replace YOUR_USER and the path):
+#   sudo cp deploy/kopia-backup.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now kopia-backup
+#   journalctl -u kopia-backup -f
+[Unit]
+Description=kopia-backup (project backups to R2 + dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/kopia-backup
+ExecStart=/usr/bin/node --env-file=.env src/cli.ts serve
+Restart=on-failure
+RestartSec=10
+# Let a running backup finish before stopping
+TimeoutStopSec=30min
+KillSignal=SIGTERM
+
+# Hardening: runs as your user, can read the whole system (for extras) but only write its own folder
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/YOUR_USER/kopia-backup
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
