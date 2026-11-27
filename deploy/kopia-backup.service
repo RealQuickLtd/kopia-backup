@@ -10,6 +10,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=YOUR_USER
+Group=YOUR_USER
 WorkingDirectory=/home/YOUR_USER/kopia-backup
 ExecStart=/usr/bin/node --env-file=.env src/cli.ts serve
 Restart=on-failure
