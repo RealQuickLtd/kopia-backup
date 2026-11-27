@@ -374,12 +374,16 @@ function ProjectPage({ name }) {
       <header><h2>What gets backed up</h2></header>
       <div class="panel" style="padding:16px;display:grid;gap:10px;font-size:14px">
         <div>Everything in <code>${p.folder}</code> that git doesn't ignore, including the <code>.git</code> folder.</div>
-        ${p.include.length ? html`<div>Always included: ${p.include.map((x) => html`<code>${x}</code> `)}</div>` : null}
-        ${p.exclude.length ? html`<div>Left out: ${p.exclude.map((x) => html`<code>${x}</code> `)}</div>` : null}
-        ${p.extras.length ? html`<div>Extra files: ${p.extras.map((x) => html`<code>${x}</code> `)}</div>` : null}
+        ${p.include.length ? html`<div class="path-line">Always included: <${Paths} items=${p.include} /></div>` : null}
+        ${p.exclude.length ? html`<div class="path-line">Left out: <${Paths} items=${p.exclude} /></div>` : null}
+        ${p.extras.length ? html`<div class="path-line">Extra files: <${Paths} items=${p.extras} /></div>` : null}
       </div>
     </section>
     ${openRun ? html`<${RunDrawer} project=${name} id=${openRun} onClose=${() => setOpenRun(null)} />` : null}`;
+}
+
+function Paths({ items }) {
+  return html`<span class="paths">${items.map((x) => html`<code class="path">${x}</code>`)}</span>`;
 }
 
 function RunTable({ runs, onOpen }) {
@@ -582,7 +586,7 @@ function PreviewPanel({ preview }) {
     <div class="panel preview">
       <h3>${preview.files.toLocaleString()} files, ${bytes(preview.bytes)}${preview.git ? html` from git branch <code>${preview.git.branch}</code> at <code>${preview.git.hash.slice(0, 7) || 'no commits'}</code>` : ''}</h3>
       ${preview.warnings.length ? html`<div class="info-box">${preview.warnings.map((w) => html`<div>${w}</div>`)}</div>` : null}
-      ${preview.sqlite.length ? html`<div>SQLite databases, copied safely while the app keeps running: ${preview.sqlite.map((p) => html`<code>${p.replace(/^project\//, '')}</code> `)}</div>` : null}
+      ${preview.sqlite.length ? html`<div class="path-line">SQLite databases, copied safely while the app keeps running: <${Paths} items=${preview.sqlite.map((p) => p.replace(/^project\//, ''))} /></div>` : null}
       <div>
         <div class="hint" style="font-size:13px;margin-bottom:6px">Biggest folders</div>
         <div class="bars">${preview.folders.slice(0, 12).map((f) => html`<div class="bar" style=${`--w:${Math.max(1, (f.size / max) * 100)}%`}><span title=${f.path}>${f.path}</span><em>${bytes(f.size)}, ${f.files.toLocaleString()} files</em></div>`)}</div>

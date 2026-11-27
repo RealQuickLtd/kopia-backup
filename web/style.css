@@ -192,6 +192,9 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .keep { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .keep span { font-size: 12px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); }
+.path-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.paths { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+code.path { padding: 1px 7px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 7%, transparent); border: 1px solid var(--line); word-break: break-all; }
 .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
 
 /* ---------- log drawer */
