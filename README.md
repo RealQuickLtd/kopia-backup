@@ -16,6 +16,10 @@ meta/      git.json, uncommitted.patch, project.json, backup.json
 This is built in `data/stage/<name>/` (hard links when it's on the same disk as the project, copies otherwise),
 snapshotted, then deleted. Folders that aren't git repositories follow their `.gitignore` files.
 
+**SQLite databases** (`.db`, `.sqlite`, `.sqlite3`, `.db3`, or anything with a `-wal`/`-journal` file next to it)
+are detected automatically and backed up as a consistent copy taken with SQLite itself. Apps can keep running,
+and the restored database contains every committed transaction. Their `-wal`/`-shm`/`-journal` files are folded into that copy.
+
 ## Setup (each server)
 
 1. Install Node.js 24+. Kopia comes with the app: `npm ci` downloads the pinned version into `bin/kopia`.

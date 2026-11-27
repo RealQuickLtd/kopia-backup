@@ -144,7 +144,8 @@ export async function backupProject(deps: Deps, project: Project, trigger: Trigg
     const stage = await buildStage(project, env);
     const c = stage.collection;
     rec.info(`staged ${c.entries.length} files, ${fmtBytes(c.totalBytes)} (${stage.linked} linked, ${stage.copied} copied) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-    for (const w of stage.warnings) rec.warn(w, w.startsWith('cannot read') || w.startsWith('extra not found'));
+    for (const s of stage.sqlite.filter((x) => x.ok)) rec.info(`SQLite: consistent copy of ${s.rel} in ${(s.ms / 1000).toFixed(1)}s`);
+    for (const w of stage.warnings) rec.warn(w, w.startsWith('cannot read') || w.startsWith('extra not found') || w.startsWith('SQLite:'));
 
     // 2. git state
     if (c.git) {

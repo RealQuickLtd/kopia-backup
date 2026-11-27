@@ -75,6 +75,8 @@ async function main() {
       const p = await requireProject(deps, arg);
       const c = await collect(p, env);
       console.log(`${c.entries.length} files, ${fmtBytes(c.totalBytes)}${c.git ? ` — git ${c.git.branch} @ ${c.git.hash.slice(0, 7)}` : ''}`);
+      const dbs = c.entries.filter((e) => e.sqlite);
+      if (dbs.length) console.log(`\nSQLite databases (copied consistently while running): ${dbs.map((e) => e.rel.replace(/^project\//, '')).join(', ')}`);
       console.log('\nLargest files:');
       for (const e of [...c.entries].sort((a, b) => b.size - a.size).slice(0, 15)) console.log(`  ${fmtBytes(e.size).padStart(9)}  ${e.rel}`);
       if (c.warnings.length) console.log('\nWarnings:\n' + c.warnings.map((w) => `  ! ${w}`).join('\n'));

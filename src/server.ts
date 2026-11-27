@@ -201,6 +201,7 @@ export function createApp(service: Service, auth: Auth) {
       bytes: col.totalBytes,
       bytesHuman: fmtBytes(col.totalBytes),
       warnings: col.warnings,
+      sqlite: col.entries.filter((e) => e.sqlite).map((e) => e.rel),
       folders: [...folders].map(([p, v]) => ({ path: p, ...v })).sort((a, b) => b.size - a.size).slice(0, 30),
       largest: [...col.entries].sort((a, b) => b.size - a.size).slice(0, 15).map((e) => ({ path: e.rel, size: e.size })),
     });

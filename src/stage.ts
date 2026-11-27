@@ -19,6 +19,7 @@ import { glob, isDynamicPattern } from 'tinyglobby';
 import type { Project } from './config.ts';
 import type { Env } from './env.ts';
 import { gitInfo, gitListFiles, gitRoot, uncommittedPatch, type GitInfo } from './git.ts';
+import { COMPANIONS, isSqlite, maybeSqlite, snapshotSqlite } from './sqlite.ts';
 
 export const TOOL_VERSION = '1.0.0';
 
@@ -30,6 +31,7 @@ export interface Entry {
   mtime: Date;
   atime: Date;
   isSymlink: boolean;
+  sqlite?: boolean; // live SQLite database: staged as a consistent copy, never linked
 }
 
 export interface Collection {
@@ -105,7 +107,7 @@ export async function collect(project: Pick<Project, 'folder' | 'include' | 'exc
   }
 
   // 5. stat
-  const entries: Entry[] = [];
+  let entries: Entry[] = [];
   await mapLimit([...files], 32, async ([rel, abs]) => {
     if (isOwn(abs)) return;
     try {
@@ -119,6 +121,14 @@ export async function collect(project: Pick<Project, 'folder' | 'include' | 'exc
     }
   });
   entries.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+
+  // SQLite databases get a consistent copy at stage time; their -wal/-shm/-journal files are
+  // folded into that copy, so they're left out (copying them separately is what corrupts backups).
+  for (const e of entries) {
+    if (!e.isSymlink && maybeSqlite(e.abs) && (await isSqlite(e.abs))) e.sqlite = true;
+  }
+  const companions = new Set(entries.filter((e) => e.sqlite).flatMap((e) => COMPANIONS.map((c) => e.rel + c)));
+  if (companions.size) entries = entries.filter((e) => !companions.has(e.rel));
 
   // directories to recreate with original mode/mtime (parents of files + empty dirs)
   const absOf = (rel: string) => (rel.startsWith('project/') ? path.join(root, rel.slice('project/'.length)) : rel.slice('extras'.length));
@@ -156,6 +166,7 @@ export interface StageResult {
   collection: Collection;
   linked: number;
   copied: number;
+  sqlite: { rel: string; ms: number; ok: boolean }[];
   warnings: string[];
 }
 
@@ -177,7 +188,30 @@ export async function buildStage(project: Project, env: Env): Promise<StageResul
     made.add(d);
   };
 
-  await mapLimit(collection.entries, 32, async (e) => {
+  // Live SQLite databases: one at a time, each as a consistent snapshot.
+  const sqlite: StageResult['sqlite'] = [];
+  for (const e of collection.entries.filter((x) => x.sqlite)) {
+    const target = path.join(dir, e.rel);
+    await ensureDir(path.dirname(target));
+    const t0 = Date.now();
+    try {
+      await snapshotSqlite(e.abs, target);
+      await fsp.chmod(target, e.mode);
+      // mtime deliberately left as "now": in WAL mode the .db file's mtime can stay the same while
+      // new data sits in the -wal, and kopia would then reuse the previous (stale) content.
+      sqlite.push({ rel: e.rel, ms: Date.now() - t0, ok: true });
+    } catch (err) {
+      sqlite.push({ rel: e.rel, ms: Date.now() - t0, ok: false });
+      warnings.push(`SQLite: could not take a consistent copy of ${e.abs} (${(err as Error).message}); backed up the raw files instead, which may be inconsistent`);
+      await fsp.rm(target, { force: true });
+      for (const suffix of ['', ...COMPANIONS]) {
+        if (!fs.existsSync(e.abs + suffix)) continue;
+        await fsp.copyFile(e.abs + suffix, target + suffix).catch((copyErr) => warnings.push(`cannot read ${e.abs + suffix}: ${(copyErr as NodeJS.ErrnoException).code}`));
+      }
+    }
+  }
+
+  await mapLimit(collection.entries.filter((x) => !x.sqlite), 32, async (e) => {
     const target = path.join(dir, e.rel);
     await ensureDir(path.dirname(target));
     try {
@@ -244,7 +278,7 @@ export async function buildStage(project: Project, env: Env): Promise<StageResul
     ),
   );
 
-  return { dir, collection, linked, copied, warnings };
+  return { dir, collection, linked, copied, sqlite, warnings };
 }
 
 export function stagePath(env: Pick<Env, 'STAGE_DIR'>, name: string): string {

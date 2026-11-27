@@ -582,6 +582,7 @@ function PreviewPanel({ preview }) {
     <div class="panel preview">
       <h3>${preview.files.toLocaleString()} files, ${bytes(preview.bytes)}${preview.git ? html` from git branch <code>${preview.git.branch}</code> at <code>${preview.git.hash.slice(0, 7) || 'no commits'}</code>` : ''}</h3>
       ${preview.warnings.length ? html`<div class="info-box">${preview.warnings.map((w) => html`<div>${w}</div>`)}</div>` : null}
+      ${preview.sqlite.length ? html`<div>SQLite databases, copied safely while the app keeps running: ${preview.sqlite.map((p) => html`<code>${p.replace(/^project\//, '')}</code> `)}</div>` : null}
       <div>
         <div class="hint" style="font-size:13px;margin-bottom:6px">Biggest folders</div>
         <div class="bars">${preview.folders.slice(0, 12).map((f) => html`<div class="bar" style=${`--w:${Math.max(1, (f.size / max) * 100)}%`}><span title=${f.path}>${f.path}</span><em>${bytes(f.size)}, ${f.files.toLocaleString()} files</em></div>`)}</div>

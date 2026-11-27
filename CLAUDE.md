@@ -22,6 +22,7 @@ Backs up project folders + extra files (nginx/systemd) to Cloudflare R2 using th
 - Never modify or chmod original files: staging uses hard links. Only touch paths inside the stage.
 - Snapshot totals come from `rootEntry.summ`; kopia's `stats` only count what that run processed.
 - On a machine without `data/settings.json`, adopt the repository's retention. Never push defaults over it.
+- SQLite files are staged via `src/sqlite-snapshot-worker.ts` (VACUUM INTO), never linked. Never open a live database read-write, and never leave -wal/-shm files next to it (`test/sqlite.test.ts` checks both).
 - Alerts go to Telegram only.
 - Kopia is pinned in `src/kopia-pin.ts` and downloaded from GitHub into `bin/`. No package managers. To upgrade, change the version and checksums, then run the full test suite.
 - If a change affects setup, `init`, `list`, `restore` or the backup layout, update `RECOVERY.md` to match.
